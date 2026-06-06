@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Famille Backwood — FlashBack WL Dossier</title>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Cabin+Sketch:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --hay:        #D4A843;
+  --hay-light:  #F2D48A;
+  --hay-dark:   #A07820;
+  --hay-deep:   #7A5810;
+  --dirt:       #6B4A2A;
+  --mud:        #241508;
+  --rust:       #8B3A1E;
+  --rust-light: #C4522A;
+  --rust-pale:  #E07040;
+  --grass:      #3A5530;
+  --cream:      #F0E2B8;
+  --parchment:  #E0C98A;
+  --smoke:      #8A7860;
+  --wood:       #4A2E10;
+  --bark:       #160C02;
+  --char:       #0E0804;
+  --iron:       #2A2018;
+  --font-title:   'Rye', serif;
+  --font-display: 'Special Elite', cursive;
+  --font-sketch:  'Cabin Sketch', cursive;
+  --font-body:    'Libre Baskerville', serif;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+body {
+  background-color: var(--char);
+  color: var(--cream);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  cursor: crosshair;
+  position: relative;
+}
+
+/* Wood grain texture overlay */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+  background-image:
+    repeating-linear-gradient(88deg, transparent 0px, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px),
+    repeating-linear-gradient(2deg, transparent 0px, transparent 18px, rgba(160,100,20,0.02) 18px, rgba(160,100,20,0.02) 19px);
+}
+
+/* Grain noise */
+.grain {
+  position:fixed; inset:0; pointer-events:none; z-index:2; opacity:0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:220px;
+}
+
+/* =============================
+   LOADER — CORN ANIMATION
+   ============================= */
+#loader {
+  position:fixed; inset:0; z-index:9999;
+  background: radial-gradient(ellipse at 50% 60%, #1a0e04 0%, #0a0602 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:1.5rem;
+  overflow:hidden;
+}
+
+/* Background dust particles */
+.loader-dust {
+  position:absolute; inset:0; pointer-events:none;
+}
+.dust-p {
+  position:absolute;
+  border-radius:50%;
+  background: rgba(212,168,67,0.12);
+  animation: dustFloat linear infinite;
+}
+
+@keyframes dustFloat {
+  0%   { transform: translateY(100vh) translateX(0) scale(0); opacity:0; }
+  10%  { opacity:1; }
+  90%  { opacity:0.6; }
+  100% { transform: translateY(-20vh) translateX(var(--dx)) scale(1); opacity:0; }
+}
+
+/* Corn SVG wrapper */
+.corn-wrap {
+  position:relative;
+  width:120px; height:240px;
+  display:flex; align-items:center; justify-content:center;
+}
+
+#corn-svg {
+  width:100%; height:100%;
+  filter: drop-shadow(0 0 24px rgba(212,168,67,0.3));
+}
+
+/* Leaves sway */
+.corn-leaf-l { transform-origin: 60px 180px; animation: swayL 3s ease-in-out infinite; }
+.corn-leaf-r { transform-origin: 60px 160px; animation: swayR 3.4s ease-in-out infinite; }
+.corn-leaf-l2{ transform-origin: 60px 220px; animation: swayL 2.6s ease-in-out infinite 0.4s; }
+.corn-leaf-r2{ transform-origin: 60px 200px; animation: swayR 3s ease-in-out infinite 0.8s; }
+
+@keyframes swayL { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(3deg)} }
+@keyframes swayR { 0%,100%{transform:rotate(3deg)}  50%{transform:rotate(-4deg)} }
+
+/* Corn kernels fill up one by one */
+.kernel { opacity:0.08; transition: opacity 0.3s, fill 0.3s; }
+.kernel.lit { opacity:1; }
+
+/* Silk strands animate */
+.corn-silk { animation: silkWave 2s ease-in-out infinite alternate; transform-origin: 60px 40px; }
+@keyframes silkWave { 0%{transform:rotate(-5deg)} 100%{transform:rotate(5deg)} }
+
+/* Loader text */
+.loader-title {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  color: var(--hay);
+  letter-spacing: 6px;
+  text-align:center;
+  text-shadow: 0 0 60px rgba(212,168,67,0.5), 2px 2px 0 rgba(139,58,30,0.6);
+  line-height:1.1;
+}
+.loader-sub {
+  font-family: var(--font-display);
+  font-size:0.82rem;
+  color: var(--smoke);
+  letter-spacing:7px;
+  text-transform:uppercase;
+}
+/* Progress bar styled as a wooden fence plank */
+.loader-fence {
+  width:280px; height:24px;
+  position:relative;
+  border: 2px solid var(--dirt);
+  background: var(--wood);
+  overflow:hidden;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.7), 0 0 0 1px rgba(212,168,67,0.1);
+}
+.loader-fence::before, .loader-fence::after {
+  content:'';
+  position:absolute;
+  top:0; bottom:0;
+  width:2px;
+  background: rgba(0,0,0,0.4);
+}
+.loader-fence::before { left:30%; }
+.loader-fence::after  { left:65%; }
+
+.loader-plank {
+  height:100%;
+  width:0%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--hay-dark) 0px, var(--hay-dark) 28px,
+    var(--hay)      28px, var(--hay)      30px,
+    var(--hay-dark) 30px, var(--hay-dark) 58px
+  );
+  animation: plankFill 3.2s ease-in-out forwards;
+  position:relative;
+}
+.loader-plank::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 50%, rgba(0,0,0,0.2) 100%);
+}
+@keyframes plankFill { 0%{width:0%} 55%{width:72%} 100%{width:100%} }
+
+.loader-status {
+  font-family: var(--font-display);
+  font-size:0.7rem;
+  color: rgba(122,104,80,0.8);
+  letter-spacing:4px;
+  animation: blink 1.2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:0.3} 50%{opacity:1} }
+@keyframes loaderOut { 0%{opacity:1; transform:scale(1)} 100%{opacity:0; transform:scale(1.04); pointer-events:none} }
+
+/* =============================
+   NAVBAR
+   ============================= */
+nav {
+  position:fixed; top:0; width:100%; z-index:1000;
+  background: rgba(14,8,4,0.97);
+  border-bottom: 1px solid rgba(160,120,32,0.35);
+  padding: 0 1.5rem;
+  display:flex; align-items:center; justify-content:space-between;
+  height:60px;
+  backdrop-filter: blur(12px);
+  transition: height 0.3s, border-color 0.3s;
+  box-shadow: 0 1px 0 rgba(212,168,67,0.06), 0 4px 20px rgba(0,0,0,0.5);
+}
+nav.scrolled { height:48px; border-bottom-color: rgba(139,58,30,0.5); }
+nav::after {
+  content:'';
+  position:absolute;
+  bottom:-3px; left:0; right:0; height:3px;
+  background: repeating-linear-gradient(90deg, var(--rust) 0px, var(--rust) 12px, transparent 12px, transparent 18px);
+  opacity:0.25;
+}
+
+.nav-brand {
+  font-family: var(--font-title);
+  font-size:1.25rem;
+  color: var(--hay);
+  text-decoration:none;
+  letter-spacing:3px;
+  display:flex; align-items:center; gap:0.6rem;
+  text-shadow: 0 0 20px rgba(212,168,67,0.4);
+}
+.nav-brand-icon { width:22px; height:22px; opacity:0.9; }
+
+.nav-links { display:flex; gap:0; list-style:none; flex-wrap:wrap; }
+.nav-links a {
+  color: rgba(224,201,138,0.7);
+  text-decoration:none;
+  font-family: var(--font-display);
+  font-size:0.65rem;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  padding:0.5rem 0.65rem;
+  position:relative;
+  transition: color 0.2s;
+}
+.nav-links a::before {
+  content:'';
+  position:absolute;
+  bottom:6px; left:50%;
+  width:0; height:1px;
+  background: var(--hay);
+  transform:translateX(-50%);
+  transition:width 0.3s;
+}
+.nav-links a:hover { color: var(--hay); }
+.nav-links a:hover::before { width:60%; }
+
+/* =============================
+   HERO
+   ============================= */
+#hero {
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+  background: var(--char);
+}
+
+/* Sky gradient */
+.hero-sky {
+  position:absolute; inset:0;
+  background: linear-gradient(180deg,
+    #0a0400 0%,
+    #1a0c04 30%,
+    #2d1506 55%,
+    #3d2210 75%,
+    #1a1008 100%
+  );
+}
+
+/* Stars */
+.hero-stars {
+  position:absolute; inset:0; pointer-events:none;
+}
+.star {
+  position:absolute;
+  background:#fff;
+  border-radius:50%;
+  animation: twinkle linear infinite;
+}
+@keyframes twinkle {
+  0%,100%{opacity:0.1} 50%{opacity:0.9}
+}
+
+/* Moon */
+.hero-moon {
+  position:absolute;
+  top:8%; left:18%;
+  width:60px; height:60px;
+  border-radius:50%;
+  background: radial-gradient(circle at 40% 40%, #f0d870, #c8a030);
+  box-shadow: 0 0 40px rgba(212,168,67,0.35), 0 0 80px rgba(212,168,67,0.1);
+  opacity:0.7;
+}
+
+/* Ground silhouette */
+.hero-ground {
+  position:absolute;
+  bottom:0; left:0; right:0;
+  height:45%;
+  background: linear-gradient(180deg, transparent 0%, rgba(10,6,2,0.8) 60%, #080402 100%);
+}
+
+/* Corn field silhouette SVG */
+.hero-cornfield {
+  position:absolute;
+  bottom:0; left:0; right:0;
+  height:40%;
+  pointer-events:none;
+}
+
+/* Barn silhouette */
+.hero-barn-sil {
+  position:absolute;
+  bottom:0; right:5%;
+  width:180px; height:140px;
+  pointer-events:none;
+  opacity:0.55;
+}
+
+/* Silo */
+.hero-silo-sil {
+  position:absolute;
+  bottom:0; right:22%;
+  width:48px; height:170px;
+  pointer-events:none;
+  opacity:0.45;
+}
+
+/* Fence */
+.hero-fence {
+  position:absolute;
+  bottom:18%; left:0; right:0;
+  height:30px;
+  pointer-events:none;
+  overflow:hidden;
+  opacity:0.25;
+}
+.hero-fence-post {
+  display:inline-block;
+  width:6px; height:30px;
+  background: var(--wood);
+  margin-right:28px;
+  vertical-align:bottom;
+  position:relative;
+}
+.hero-fence-post::before {
+  content:'';
+  position:absolute;
+  top:8px; left:-26px;
+  width:28px; height:2px;
+  background: var(--wood);
+}
+
+/* Hero content */
+.hero-content {
+  text-align:center;
+  z-index:10;
+  padding:2rem 1.5rem;
+  position:relative;
+}
+
+/* Stamp/poster frame */
+.hero-stamp-frame {
+  display:inline-block;
+  border: 2px solid rgba(212,168,67,0.3);
+  padding: 3rem 4rem;
+  position:relative;
+  background: rgba(8,5,2,0.6);
+  backdrop-filter: blur(4px);
+}
+/* Corner ornaments */
+.hero-stamp-frame::before, .hero-stamp-frame::after {
+  content:'✦';
+  position:absolute;
+  font-size:1rem;
+  color: var(--hay-dark);
+  opacity:0.7;
+}
+.hero-stamp-frame::before { top:-0.6rem; left:-0.6rem; }
+.hero-stamp-frame::after  { bottom:-0.6rem; right:-0.6rem; }
+.frame-corner-tl, .frame-corner-br {
+  position:absolute;
+  width:20px; height:20px;
+  border-color: var(--hay-dark);
+  border-style:solid;
+  opacity:0.5;
+}
+.frame-corner-tl { top:-1px; right:-1px; border-width:2px 2px 0 0; }
+.frame-corner-br { bottom:-1px; left:-1px;  border-width:0 0 2px 2px; }
+
+.hero-eyebrow {
+  font-family: var(--font-display);
+  font-size:0.72rem; letter-spacing:7px;
+  color: var(--rust-pale);
+  text-transform:uppercase;
+  margin-bottom:1.5rem;
+  opacity:0;
+  animation: riseUp 0.9s 3.6s forwards;
+}
+
+.hero-title {
+  font-family: var(--font-title);
+  font-size: clamp(3.5rem, 9vw, 8rem);
+  color: var(--hay);
+  line-height:0.95;
+  letter-spacing:6px;
+  text-shadow:
+    3px 3px 0 #5A1A08,
+    6px 6px 0 rgba(90,26,8,0.4),
+    0 0 100px rgba(212,168,67,0.15);
+  opacity:0;
+  animation: riseUp 0.9s 3.8s forwards;
+  position:relative;
+}
+.hero-title-under {
+  font-family: var(--font-title);
+  font-size: clamp(1.4rem, 3.5vw, 2.8rem);
+  color: var(--parchment);
+  letter-spacing:12px;
+  margin-top:0.3rem;
+  opacity:0;
+  animation: riseUp 0.9s 4.0s forwards;
+  text-shadow: 1px 1px 0 rgba(90,26,8,0.5);
+}
+
+.hero-rule {
+  margin:1.8rem auto;
+  width:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--hay-dark), transparent);
+  opacity:0;
+  animation: ruleGrow 0.8s 4.2s forwards;
+}
+@keyframes ruleGrow { 0%{width:0;opacity:0} 100%{width:220px;opacity:1} }
+
+.hero-tagline {
+  font-family: var(--font-display);
+  font-size:0.95rem;
+  color: var(--smoke);
+  letter-spacing:2px;
+  font-style:italic;
+  opacity:0;
+  animation: riseUp 0.9s 4.4s forwards;
+}
+
+.hero-badge {
+  display:inline-block;
+  margin-top:1.8rem;
+  padding: 0.55rem 1.8rem;
+  border:1px solid var(--hay-dark);
+  font-family: var(--font-display);
+  font-size:0.72rem; letter-spacing:5px;
+  color: var(--hay);
+  text-transform:uppercase;
+  opacity:0;
+  animation: riseUp 0.9s 4.6s forwards;
+  position:relative; overflow:hidden;
+  transition: color 0.3s;
+}
+.hero-badge::before {
+  content:'';
+  position:absolute; inset:0;
+  background: var(--hay);
+  transform:scaleX(0); transform-origin:left;
+  transition:transform 0.35s cubic-bezier(.4,0,.2,1);
+  z-index:-1;
+}
+.hero-badge:hover::before { transform:scaleX(1); }
+.hero-badge:hover { color:var(--bark); }
+
+.scroll-cue {
+  position:absolute; bottom:2.5rem; left:50%; transform:translateX(-50%);
+  display:flex; flex-direction:column; align-items:center; gap:0.6rem;
+  opacity:0; animation: riseUp 0.9s 5s forwards;
+}
+.scroll-cue-txt {
+  font-family:var(--font-display); font-size:0.6rem;
+  letter-spacing:5px; color: rgba(122,104,80,0.6); text-transform:uppercase;
+}
+.scroll-cue-chevron {
+  width:16px; height:16px;
+  border-right:1px solid rgba(122,104,80,0.5);
+  border-bottom:1px solid rgba(122,104,80,0.5);
+  transform:rotate(45deg);
+  animation:chevBounce 1.5s infinite;
+}
+@keyframes chevBounce { 0%,100%{transform:rotate(45deg) translate(0,0)} 50%{transform:rotate(45deg) translate(3px,3px)} }
+
+@keyframes riseUp { 0%{opacity:0;transform:translateY(24px)} 100%{opacity:1;transform:translateY(0)} }
+
+/* =============================
+   GLITCH
+   ============================= */
+.glitch { position:relative; }
+.glitch.active::before,.glitch.active::after {
+  content:attr(data-text);
+  position:absolute; inset:0;
+  font-family:inherit; font-size:inherit; color:inherit;
+  letter-spacing:inherit;
+}
+.glitch.active::before {
+  color:var(--rust-light); left:3px;
+  clip-path:polygon(0 15%,100% 15%,100% 35%,0 35%);
+  animation:gT 0.12s steps(2) forwards;
+}
+.glitch.active::after {
+  color:#4A6741; left:-3px;
+  clip-path:polygon(0 60%,100% 60%,100% 80%,0 80%);
+  animation:gB 0.12s steps(2) forwards;
+}
+@keyframes gT{0%{transform:translateX(-4px)}50%{transform:translateX(4px)}100%{transform:translateX(0)}}
+@keyframes gB{0%{transform:translateX(4px)}50%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+
+/* =============================
+   SECTION DIVIDER — BARBED WIRE
+   ============================= */
+.section-divider {
+  position:relative; width:100%; height:20px; overflow:visible;
+  display:flex; align-items:center; justify-content:center;
+  margin:0;
+}
+.section-divider::before {
+  content:'';
+  position:absolute; left:0; right:0; top:50%;
+  height:1px;
+  background: linear-gradient(90deg, transparent, var(--dirt) 15%, var(--smoke) 50%, var(--dirt) 85%, transparent);
+  transform:translateY(-50%);
+}
+.section-divider-icon {
+  background:var(--char);
+  padding:0 1rem;
+  position:relative; z-index:1;
+  font-family:var(--font-title);
+  font-size:0.7rem;
+  color: var(--hay-dark);
+  letter-spacing:4px;
+  opacity:0.7;
+}
+
+/* =============================
+   SECTION BASE
+   ============================= */
+section {
+  padding:5.5rem 2rem;
+  max-width:1140px;
+  margin:0 auto;
+  position:relative;
+}
+
+.section-header {
+  text-align:center;
+  margin-bottom:3.5rem;
+}
+.section-label {
+  font-family:var(--font-display);
+  font-size:0.68rem; letter-spacing:8px;
+  color: var(--rust-light);
+  text-transform:uppercase;
+  display:block; margin-bottom:0.7rem;
+  opacity:0.85;
+}
+.section-title {
+  font-family:var(--font-title);
+  font-size:clamp(2.2rem,5vw,4rem);
+  color: var(--hay);
+  letter-spacing:4px;
+  display:inline-block;
+  position:relative;
+  text-shadow: 3px 3px 0 rgba(90,26,8,0.5), 0 0 60px rgba(212,168,67,0.1);
+}
+.section-title::after {
+  content:'';
+  display:block;
+  margin: 0.6rem auto 0;
+  width:48px; height:1px;
+  background: linear-gradient(90deg, var(--rust), var(--hay), var(--rust));
+}
+
+.ornament {
+  display:flex; align-items:center; gap:0.8rem;
+  margin:1rem auto 0; max-width:360px;
+}
+.orn-line { flex:1; height:1px; }
+.orn-line.l { background:linear-gradient(90deg,transparent,rgba(160,120,32,0.45)); }
+.orn-line.r { background:linear-gradient(90deg,rgba(160,120,32,0.45),transparent); }
+.orn-sym { font-family:var(--font-title); font-size:0.75rem; color:var(--hay-dark); }
+
+/* =============================
+   SCROLL REVEAL
+   ============================= */
+.reveal { opacity:0; transform:translateY(36px); transition:opacity 0.85s ease,transform 0.85s ease; }
+.reveal.visible { opacity:1; transform:translateY(0); }
+
+/* =============================
+   PROSE
+   ============================= */
+.prose {
+  font-size:1.02rem; line-height:2;
+  color: var(--parchment);
+  max-width:760px; margin:0 auto;
+}
+.prose p { margin-bottom:1.6rem; }
+.prose p:first-child::first-letter {
+  float:left;
+  font-family:var(--font-title);
+  font-size:4.2rem; line-height:0.8;
+  padding-right:0.12em; padding-top:0.05em;
+  color:var(--hay);
+  text-shadow: 2px 2px 0 var(--rust);
+}
+.prose strong { color:var(--hay-light); font-weight:700; }
+
+.quote-block {
+  border-left:3px solid var(--hay-dark);
+  padding:1.1rem 1.8rem;
+  margin:2.2rem 0;
+  font-style:italic;
+  color:var(--parchment);
+  background: rgba(212,168,67,0.03);
+  font-family:var(--font-display);
+  font-size:1.05rem;
+  letter-spacing:0.5px;
+  position:relative;
+}
+.quote-block::before {
+  content:'"';
+  position:absolute;
+  left:0.5rem; top:-0.5rem;
+  font-family:var(--font-title);
+  font-size:3rem;
+  color: rgba(160,120,32,0.25);
+  line-height:1;
+}
+
+/* =============================
+   PULL QUOTE
+   ============================= */
+.pull-quote {
+  font-family:var(--font-title);
+  font-size:clamp(4rem,10vw,9rem);
+  color:rgba(212,168,67,0.035);
+  text-align:center;
+  letter-spacing:10px;
+  padding:1rem 0;
+  pointer-events:none; user-select:none;
+  line-height:1;
+}
+
+/* =============================
+   TIMELINE
+   ============================= */
+.timeline {
+  position:relative;
+  padding-left:3rem;
+  max-width:720px; margin:0 auto;
+}
+.timeline::before {
+  content:'';
+  position:absolute;
+  left:0.75rem; top:0; bottom:0;
+  width:1px;
+  background:linear-gradient(180deg, var(--hay-dark), var(--rust), rgba(139,58,30,0.1));
+}
+.timeline-item {
+  position:relative;
+  padding:0 0 2.8rem 1.5rem;
+}
+.timeline-item::before {
+  content:'';
+  position:absolute;
+  left:-2.4rem; top:0.35rem;
+  width:12px; height:12px;
+  background:var(--hay-dark);
+  border:2px solid var(--hay);
+  border-radius:50%;
+  box-shadow:0 0 12px rgba(212,168,67,0.5);
+}
+.timeline-year {
+  font-family:var(--font-title);
+  font-size:0.85rem;
+  color:var(--hay);
+  letter-spacing:3px;
+  margin-bottom:0.5rem;
+  text-transform:uppercase;
+}
+.timeline-content {
+  font-size:0.95rem;
+  color:var(--smoke);
+  line-height:1.85;
+}
+.timeline-content strong { color:var(--parchment); }
+
+/* =============================
+   ACTIVITY CARDS
+   ============================= */
+.cards-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:1px;
+  border:1px solid rgba(160,120,32,0.15);
+  background:rgba(160,120,32,0.08);
+}
+
+.card {
+  background: linear-gradient(145deg, rgba(22,12,4,0.98), rgba(30,16,6,0.95));
+  padding:2.2rem 2rem;
+  position:relative;
+  overflow:hidden;
+  transition:background 0.3s;
+  border:none;
+}
+.card::before {
+  content:'';
+  position:absolute;
+  top:0; left:0; right:0;
+  height:3px;
+  background:linear-gradient(90deg, var(--rust), var(--hay-dark));
+  transform:scaleX(0); transform-origin:left;
+  transition:transform 0.4s;
+}
+.card:hover::before { transform:scaleX(1); }
+.card:hover { background:linear-gradient(145deg, rgba(30,18,6,0.98), rgba(40,22,8,0.95)); }
+
+/* Aged paper texture on card */
+.card::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background: repeating-linear-gradient(
+    0deg, transparent 0px, transparent 24px,
+    rgba(0,0,0,0.03) 24px, rgba(0,0,0,0.03) 25px
+  );
+  pointer-events:none;
+}
+
+.card-icon-wrap {
+  width:48px; height:48px;
+  border:1px solid rgba(160,120,32,0.25);
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:1.2rem;
+  background:rgba(212,168,67,0.04);
+}
+.card-icon-wrap svg { width:26px; height:26px; opacity:0.9; }
+
+.card-title {
+  font-family:var(--font-title);
+  font-size:1.15rem; color:var(--hay);
+  letter-spacing:2px; margin-bottom:0.7rem;
+}
+.card-body {
+  font-size:0.9rem; line-height:1.85;
+  color:var(--smoke);
+}
+
+/* =============================
+   VISION
+   ============================= */
+.vision-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1.5rem; margin-top:2rem;
+}
+@media(max-width:680px){.vision-grid{grid-template-columns:1fr;}}
+
+.vision-col {
+  padding:2.2rem 1.8rem;
+  background: rgba(14,8,4,0.7);
+  border:1px solid rgba(160,120,32,0.1);
+  border-top:2px solid rgba(160,120,32,0.2);
+  text-align:center;
+  position:relative; overflow:hidden;
+  transition:transform 0.3s, border-top-color 0.3s;
+}
+.vision-col::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(212,168,67,0.04) 0%,transparent 70%);
+}
+.vision-col:hover { transform:translateY(-6px); border-top-color:var(--hay-dark); }
+.vision-icon { font-size:2.2rem; margin-bottom:1rem; display:block; }
+.vision-col-title {
+  font-family:var(--font-title);
+  font-size:1rem; color:var(--hay);
+  letter-spacing:2px; margin-bottom:0.8rem;
+}
+.vision-col-text { font-size:0.88rem; color:var(--smoke); line-height:1.9; }
+
+/* =============================
+   OBJECTIFS (Pill list)
+   ============================= */
+.pill-list {
+  display:flex; flex-direction:column;
+  gap:0; max-width:740px; margin:0 auto;
+  border:1px solid rgba(160,120,32,0.12);
+}
+.pill-item {
+  display:flex; gap:1.5rem; align-items:flex-start;
+  padding:1.6rem 2rem;
+  background: rgba(14,8,4,0.6);
+  border-bottom:1px solid rgba(160,120,32,0.1);
+  transition:background 0.3s, padding-left 0.3s;
+  position:relative;
+  overflow:hidden;
+}
+.pill-item::before {
+  content:'';
+  position:absolute; left:0; top:0; bottom:0;
+  width:3px;
+  background:var(--hay-dark);
+  transform:scaleY(0);
+  transition:transform 0.3s;
+  transform-origin:bottom;
+}
+.pill-item:hover { background:rgba(24,14,4,0.9); padding-left:2.4rem; }
+.pill-item:hover::before { transform:scaleY(1); }
+.pill-item:last-child { border-bottom:none; }
+
+.pill-num {
+  font-family:var(--font-title);
+  font-size:2rem; color:rgba(212,168,67,0.18);
+  line-height:1; flex-shrink:0; min-width:2.2rem;
+}
+.pill-text { font-size:0.95rem; color:var(--parchment); line-height:1.8; }
+.pill-text strong { color:var(--hay-light); }
+
+/* =============================
+   FACETTES
+   ============================= */
+.facette-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:0; border:1px solid rgba(160,120,32,0.15);
+}
+@media(max-width:600px){.facette-grid{grid-template-columns:1fr;}}
+
+.facette-col {
+  padding:2.5rem;
+  position:relative; overflow:hidden;
+}
+.facette-col.legal {
+  background:linear-gradient(145deg,rgba(14,28,10,0.7),rgba(8,16,6,0.9));
+  border-right:1px solid rgba(160,120,32,0.1);
+}
+.facette-col.illegal {
+  background:linear-gradient(145deg,rgba(28,8,4,0.7),rgba(18,4,2,0.9));
+}
+.facette-col::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+}
+.facette-col.legal::before  { background:linear-gradient(90deg,transparent,var(--grass),transparent); }
+.facette-col.illegal::before{ background:linear-gradient(90deg,transparent,var(--rust),transparent); }
+
+.facette-title {
+  font-family:var(--font-title);
+  font-size:1.4rem; letter-spacing:3px;
+  margin-bottom:1.8rem;
+  padding-bottom:1rem;
+  border-bottom:1px solid;
+}
+.facette-col.legal   .facette-title { color:#7FBA6A; border-color:rgba(74,103,65,0.3); }
+.facette-col.illegal .facette-title { color:var(--rust-pale); border-color:rgba(139,58,30,0.3); }
+
+.facette-list { list-style:none; display:flex; flex-direction:column; gap:0.9rem; }
+.facette-list li {
+  font-family:var(--font-display);
+  font-size:0.88rem; letter-spacing:0.5px;
+  color:var(--parchment); padding-left:1.4rem;
+  position:relative; line-height:1.7;
+}
+.facette-col.legal   .facette-list li::before { content:'↳'; position:absolute; left:0; color:#7FBA6A; font-style:normal; }
+.facette-col.illegal .facette-list li::before { content:'↳'; position:absolute; left:0; color:var(--rust-pale); font-style:normal; }
+
+/* =============================
+   MEMBERS
+   ============================= */
+.members-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
+  gap:1.5rem;
+}
+
+.member-card {
+  background: linear-gradient(160deg, rgba(18,10,4,0.98), rgba(10,6,2,1));
+  border:1px solid rgba(160,120,32,0.12);
+  position:relative; overflow:hidden;
+  transition:transform 0.35s cubic-bezier(.2,.8,.3,1), box-shadow 0.35s;
+}
+.member-card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,transparent,rgba(160,120,32,0.3),transparent);
+}
+.member-card:hover {
+  transform:translateY(-5px);
+  box-shadow:0 16px 48px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,168,67,0.12);
+}
+/* Aged paper lines */
+.member-card::after {
+  content:'';
+  position:absolute; inset:0; pointer-events:none;
+  background: repeating-linear-gradient(
+    0deg, transparent 0px, transparent 30px,
+    rgba(255,255,255,0.012) 30px, rgba(255,255,255,0.012) 31px
+  );
+}
+
+.member-card.lead {
+  border-color:rgba(212,168,67,0.28);
+  box-shadow:0 0 40px rgba(212,168,67,0.04);
+}
+.member-card.lead::before {
+  background:linear-gradient(90deg,transparent,var(--hay-dark),transparent);
+}
+
+.lead-badge {
+  position:absolute; top:0; right:1.5rem;
+  padding:0.25rem 0.8rem;
+  background:var(--hay-dark);
+  font-family:var(--font-display);
+  font-size:0.6rem; letter-spacing:3px;
+  color:var(--bark); text-transform:uppercase;
+  clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);
+  padding-bottom:0.5rem;
+}
+
+.member-card-header {
+  padding:1.6rem 1.6rem 1.1rem;
+  border-bottom:1px solid rgba(160,120,32,0.08);
+  display:flex; align-items:flex-start; gap:1rem;
+}
+.member-avatar {
+  width:54px; height:54px; border-radius:3px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-title); font-size:1.2rem;
+  color:var(--bark); flex-shrink:0;
+  border:1px solid rgba(255,255,255,0.1);
+  position:relative; overflow:hidden;
+}
+.member-avatar::after {
+  content:'';
+  position:absolute; inset:0;
+  background:linear-gradient(145deg,rgba(255,255,255,0.1),rgba(0,0,0,0.3));
+}
+
+.member-info { flex:1; }
+.member-name {
+  font-family:var(--font-title);
+  font-size:1.1rem; color:var(--hay);
+  letter-spacing:2px; margin-bottom:0.25rem;
+}
+.member-role {
+  font-family:var(--font-display);
+  font-size:0.65rem; color:var(--rust-pale);
+  letter-spacing:3px; text-transform:uppercase;
+}
+.member-age {
+  font-family:var(--font-display);
+  font-size:0.72rem; color:rgba(138,120,96,0.7);
+  margin-top:0.3rem; font-style:italic;
+}
+
+.member-card-body { padding:1.3rem 1.6rem; }
+
+.member-section-title {
+  font-family:var(--font-display);
+  font-size:0.6rem; letter-spacing:4px;
+  color:var(--hay-deep); text-transform:uppercase;
+  margin:1.1rem 0 0.45rem;
+  display:flex; align-items:center; gap:0.5rem;
+}
+.member-section-title::before {
+  content:''; flex:0 0 16px; height:1px;
+  background:var(--hay-dark); opacity:0.4;
+}
+
+.member-text {
+  font-size:0.88rem; line-height:1.85;
+  color: rgba(138,120,96,0.9);
+}
+
+.member-traits {
+  display:flex; flex-wrap:wrap; gap:0.35rem;
+  margin:0.5rem 0;
+}
+.trait {
+  padding:0.2rem 0.65rem;
+  background:rgba(139,58,30,0.12);
+  border:1px solid rgba(139,58,30,0.3);
+  font-family:var(--font-display);
+  font-size:0.62rem; letter-spacing:1.5px;
+  color:var(--rust-pale); text-transform:uppercase;
+}
+
+.member-card-footer {
+  padding:1rem 1.6rem;
+  background:rgba(0,0,0,0.4);
+  border-top:1px solid rgba(160,120,32,0.07);
+  display:flex; flex-direction:column; gap:0.3rem;
+}
+.discord-info {
+  font-family:var(--font-display);
+  font-size:0.7rem; color:rgba(138,120,96,0.7);
+  display:flex; justify-content:space-between;
+}
+.discord-info span:first-child { color:var(--hay-dark); letter-spacing:2px; font-size:0.62rem; text-transform:uppercase; }
+
+/* =============================
+   HRP
+   ============================= */
+.hrp-box {
+  background: linear-gradient(135deg, rgba(16,9,3,0.98), rgba(10,5,1,1));
+  border:1px solid rgba(212,168,67,0.2);
+  padding:3rem 3.5rem;
+  position:relative; overflow:hidden;
+}
+.hrp-box::before {
+  content:'"';
+  position:absolute; top:-30px; left:20px;
+  font-family:var(--font-title); font-size:20rem;
+  color:rgba(212,168,67,0.025); line-height:1;
+  pointer-events:none;
+}
+.hrp-box::after {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,transparent,var(--hay-dark),var(--rust),var(--hay-dark),transparent);
+}
+
+.hrp-lead-title {
+  font-family:var(--font-title);
+  font-size:2.2rem; color:var(--hay); letter-spacing:4px;
+  margin-bottom:0.4rem;
+  text-shadow:2px 2px 0 rgba(90,26,8,0.5);
+}
+.hrp-lead-sub {
+  font-family:var(--font-display);
+  font-size:0.72rem; letter-spacing:6px;
+  color:var(--rust-pale); text-transform:uppercase;
+  margin-bottom:2rem;
+}
+
+.xp-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:1px; background:rgba(160,120,32,0.1);
+  margin:2.5rem 0;
+}
+.xp-item {
+  background:rgba(10,6,2,0.8);
+  padding:1.5rem; text-align:center;
+}
+.xp-number {
+  font-family:var(--font-title);
+  font-size:2.8rem; color:var(--hay);
+  display:block; letter-spacing:2px;
+  text-shadow:0 0 30px rgba(212,168,67,0.2);
+}
+.xp-label {
+  font-family:var(--font-display);
+  font-size:0.65rem; letter-spacing:3px;
+  color:var(--smoke); text-transform:uppercase;
+  margin-top:0.3rem; display:block;
+}
+
+.xp-section-label {
+  font-family:var(--font-display);
+  font-size:0.68rem; letter-spacing:5px;
+  color:var(--hay-dark); text-transform:uppercase;
+  margin:1.8rem 0 0.8rem;
+  display:flex; align-items:center; gap:0.8rem;
+}
+.xp-section-label::after {
+  content:''; flex:1; height:1px;
+  background:linear-gradient(90deg,rgba(160,120,32,0.3),transparent);
+}
+
+.xp-tags { display:flex; flex-wrap:wrap; gap:0.5rem; }
+.xp-tag {
+  padding:0.35rem 0.9rem;
+  border:1px solid rgba(160,120,32,0.2);
+  font-family:var(--font-display);
+  font-size:0.68rem; letter-spacing:1.5px;
+  color:var(--smoke); text-transform:uppercase;
+  background:rgba(160,120,32,0.04);
+  transition:border-color 0.2s,color 0.2s;
+}
+.xp-tag.highlight {
+  border-color:var(--hay-dark);
+  color:var(--hay);
+  background:rgba(160,120,32,0.08);
+}
+
+/* =============================
+   FINAL
+   ============================= */
+#final { text-align:center; }
+.final-emblem {
+  font-size:5rem; margin-bottom:1.5rem; display:block;
+  filter:sepia(1) saturate(2) hue-rotate(5deg);
+}
+.final-msg {
+  font-family:var(--font-display);
+  font-size:0.95rem; line-height:2.1;
+  color:var(--smoke); max-width:600px; margin:0 auto;
+  letter-spacing:0.5px;
+}
+.final-sig {
+  font-family:var(--font-title);
+  font-size:2.2rem; color:var(--hay);
+  margin-top:2.5rem; letter-spacing:4px;
+  text-shadow:2px 2px 0 rgba(90,26,8,0.5);
+}
+.final-sig-sub {
+  font-family:var(--font-display);
+  font-size:0.7rem; letter-spacing:6px;
+  color:var(--rust-pale); text-transform:uppercase;
+  margin-top:0.5rem;
+}
+
+/* =============================
+   FOOTER
+   ============================= */
+footer {
+  text-align:center; padding:2rem;
+  border-top:1px solid rgba(160,120,32,0.08);
+  font-family:var(--font-display);
+  font-size:0.65rem; letter-spacing:5px;
+  color:rgba(122,104,80,0.35); text-transform:uppercase;
+}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<!-- ===========================
+     LOADER — CORN SVG
+     =========================== -->
+<div id="loader">
+  <div class="loader-dust" id="loaderDust"></div>
+
+  <div class="corn-wrap">
+    <svg id="corn-svg" viewBox="0 0 120 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="kGold" cx="40%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#F2D48A"/>
+          <stop offset="100%" stop-color="#A07820"/>
+        </radialGradient>
+        <radialGradient id="kDark" cx="40%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#D4A843"/>
+          <stop offset="100%" stop-color="#7A5810"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Stalk -->
+      <rect x="56" y="60" width="8" height="200" rx="4" fill="#4A3010" opacity="0.9"/>
+      <rect x="58" y="60" width="3" height="200" rx="2" fill="#6A4818" opacity="0.5"/>
+
+      <!-- Husk leaves -->
+      <g class="corn-leaf-l2">
+        <path d="M60 230 Q20 210 10 190 Q20 195 60 215 Z" fill="#3A5A28" opacity="0.85"/>
+      </g>
+      <g class="corn-leaf-r2">
+        <path d="M60 215 Q100 195 110 175 Q100 180 60 200 Z" fill="#2E4A22" opacity="0.85"/>
+      </g>
+      <g class="corn-leaf-l">
+        <path d="M60 180 Q15 155 5 130 Q18 140 60 165 Z" fill="#4A6A35" opacity="0.9"/>
+      </g>
+      <g class="corn-leaf-r">
+        <path d="M60 165 Q105 140 115 115 Q102 125 60 150 Z" fill="#3A5828" opacity="0.9"/>
+      </g>
+
+      <!-- Corn husk (outer) -->
+      <path d="M44 55 Q40 80 38 115 Q38 145 44 160 Q60 170 76 160 Q82 145 82 115 Q80 80 76 55 Q60 48 44 55 Z" fill="#5A8040" opacity="0.7"/>
+      <!-- Husk shading -->
+      <path d="M44 55 Q42 80 40 115 Q40 145 44 160 Q52 165 60 166 Q60 166 60 55 Q52 49 44 55 Z" fill="#3A5A28" opacity="0.4"/>
+
+      <!-- Corn body -->
+      <ellipse cx="60" cy="110" rx="16" ry="56" fill="#2A1A08"/>
+
+      <!-- KERNELS — 7 columns x 9 rows = 63 kernels -->
+      <!-- Row 1 (top) -->
+      <ellipse class="kernel" cx="53" cy="64" rx="4.5" ry="3.2" fill="url(#kGold)" id="k0"/>
+      <ellipse class="kernel" cx="60" cy="62" rx="4.5" ry="3.2" fill="url(#kGold)" id="k1"/>
+      <ellipse class="kernel" cx="67" cy="64" rx="4.5" ry="3.2" fill="url(#kGold)" id="k2"/>
+      <!-- Row 2 -->
+      <ellipse class="kernel" cx="50" cy="71" rx="4.5" ry="3.2" fill="url(#kGold)" id="k3"/>
+      <ellipse class="kernel" cx="57" cy="69" rx="4.5" ry="3.2" fill="url(#kGold)" id="k4"/>
+      <ellipse class="kernel" cx="64" cy="69" rx="4.5" ry="3.2" fill="url(#kGold)" id="k5"/>
+      <ellipse class="kernel" cx="71" cy="71" rx="4.5" ry="3.2" fill="url(#kGold)" id="k6"/>
+      <!-- Row 3 -->
+      <ellipse class="kernel" cx="47" cy="79" rx="4.5" ry="3.2" fill="url(#kDark)" id="k7"/>
+      <ellipse class="kernel" cx="54" cy="77" rx="4.5" ry="3.2" fill="url(#kGold)" id="k8"/>
+      <ellipse class="kernel" cx="61" cy="76" rx="4.5" ry="3.2" fill="url(#kGold)" id="k9"/>
+      <ellipse class="kernel" cx="68" cy="77" rx="4.5" ry="3.2" fill="url(#kGold)" id="k10"/>
+      <ellipse class="kernel" cx="74" cy="79" rx="4.5" ry="3.2" fill="url(#kDark)" id="k11"/>
+      <!-- Row 4 -->
+      <ellipse class="kernel" cx="45" cy="87" rx="4.5" ry="3.2" fill="url(#kDark)" id="k12"/>
+      <ellipse class="kernel" cx="52" cy="85" rx="4.5" ry="3.2" fill="url(#kGold)" id="k13"/>
+      <ellipse class="kernel" cx="59" cy="84" rx="4.5" ry="3.2" fill="url(#kGold)" id="k14"/>
+      <ellipse class="kernel" cx="66" cy="84" rx="4.5" ry="3.2" fill="url(#kGold)" id="k15"/>
+      <ellipse class="kernel" cx="73" cy="85" rx="4.5" ry="3.2" fill="url(#kDark)" id="k16"/>
+      <!-- Row 5 -->
+      <ellipse class="kernel" cx="44" cy="95" rx="4.5" ry="3.2" fill="url(#kDark)" id="k17"/>
+      <ellipse class="kernel" cx="51" cy="93" rx="4.5" ry="3.2" fill="url(#kGold)" id="k18"/>
+      <ellipse class="kernel" cx="58" cy="92" rx="4.5" ry="3.2" fill="url(#kGold)" id="k19"/>
+      <ellipse class="kernel" cx="65" cy="92" rx="4.5" ry="3.2" fill="url(#kGold)" id="k20"/>
+      <ellipse class="kernel" cx="72" cy="93" rx="4.5" ry="3.2" fill="url(#kDark)" id="k21"/>
+      <!-- Row 6 -->
+      <ellipse class="kernel" cx="44" cy="103" rx="4.5" ry="3.2" fill="url(#kDark)" id="k22"/>
+      <ellipse class="kernel" cx="51" cy="101" rx="4.5" ry="3.2" fill="url(#kGold)" id="k23"/>
+      <ellipse class="kernel" cx="58" cy="100" rx="4.5" ry="3.2" fill="url(#kGold)" id="k24"/>
+      <ellipse class="kernel" cx="65" cy="100" rx="4.5" ry="3.2" fill="url(#kGold)" id="k25"/>
+      <ellipse class="kernel" cx="72" cy="101" rx="4.5" ry="3.2" fill="url(#kDark)" id="k26"/>
+      <!-- Row 7 -->
+      <ellipse class="kernel" cx="45" cy="111" rx="4.5" ry="3.2" fill="url(#kDark)" id="k27"/>
+      <ellipse class="kernel" cx="52" cy="109" rx="4.5" ry="3.2" fill="url(#kGold)" id="k28"/>
+      <ellipse class="kernel" cx="59" cy="108" rx="4.5" ry="3.2" fill="url(#kGold)" id="k29"/>
+      <ellipse class="kernel" cx="66" cy="108" rx="4.5" ry="3.2" fill="url(#kGold)" id="k30"/>
+      <ellipse class="kernel" cx="73" cy="109" rx="4.5" ry="3.2" fill="url(#kDark)" id="k31"/>
+      <!-- Row 8 -->
+      <ellipse class="kernel" cx="47" cy="119" rx="4.5" ry="3.2" fill="url(#kDark)" id="k32"/>
+      <ellipse class="kernel" cx="54" cy="117" rx="4.5" ry="3.2" fill="url(#kGold)" id="k33"/>
+      <ellipse class="kernel" cx="61" cy="116" rx="4.5" ry="3.2" fill="url(#kGold)" id="k34"/>
+      <ellipse class="kernel" cx="68" cy="117" rx="4.5" ry="3.2" fill="url(#kGold)" id="k35"/>
+      <ellipse class="kernel" cx="74" cy="119" rx="4.5" ry="3.2" fill="url(#kDark)" id="k36"/>
+      <!-- Row 9 (bottom) -->
+      <ellipse class="kernel" cx="50" cy="127" rx="4.5" ry="3.2" fill="url(#kDark)" id="k37"/>
+      <ellipse class="kernel" cx="57" cy="125" rx="4.5" ry="3.2" fill="url(#kGold)" id="k38"/>
+      <ellipse class="kernel" cx="64" cy="125" rx="4.5" ry="3.2" fill="url(#kGold)" id="k39"/>
+      <ellipse class="kernel" cx="71" cy="127" rx="4.5" ry="3.2" fill="url(#kDark)" id="k40"/>
+      <!-- Row 10 -->
+      <ellipse class="kernel" cx="53" cy="135" rx="4" ry="3" fill="url(#kDark)" id="k41"/>
+      <ellipse class="kernel" cx="60" cy="133" rx="4" ry="3" fill="url(#kGold)" id="k42"/>
+      <ellipse class="kernel" cx="67" cy="135" rx="4" ry="3" fill="url(#kDark)" id="k43"/>
+      <!-- Row 11 -->
+      <ellipse class="kernel" cx="56" cy="142" rx="3.5" ry="2.8" fill="url(#kDark)" id="k44"/>
+      <ellipse class="kernel" cx="64" cy="142" rx="3.5" ry="2.8" fill="url(#kDark)" id="k45"/>
+
+      <!-- Silk strands -->
+      <g class="corn-silk">
+        <line x1="57" y1="62" x2="42" y2="30" stroke="#D4A843" stroke-width="0.7" opacity="0.6"/>
+        <line x1="60" y1="60" x2="55" y2="22" stroke="#E8C870" stroke-width="0.8" opacity="0.7"/>
+        <line x1="63" y1="62" x2="70" y2="25" stroke="#D4A843" stroke-width="0.7" opacity="0.6"/>
+        <line x1="55" y1="63" x2="35" y2="35" stroke="#C09030" stroke-width="0.5" opacity="0.4"/>
+        <line x1="65" y1="63" x2="82" y2="32" stroke="#C09030" stroke-width="0.5" opacity="0.4"/>
+        <line x1="60" y1="61" x2="60" y2="18" stroke="#F0D870" stroke-width="1" opacity="0.5"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="loader-title glitch" data-text="FAMILLE BACKWOOD">FAMILLE BACKWOOD</div>
+  <div class="loader-sub">Grapeseed · Blaine County</div>
+
+  <div class="loader-fence">
+    <div class="loader-plank"></div>
+  </div>
+  <div class="loader-status" id="loaderStatus">Labourage du terrain...</div>
+</div>
+
+<!-- ===========================
+     NAVBAR
+     =========================== -->
+<nav id="navbar">
+  <a href="#hero" class="nav-brand">
+    <svg class="nav-brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7z"/>
+      <circle cx="12" cy="9" r="2.5" fill="currentColor" stroke="none"/>
+    </svg>
+    Backwood
+  </a>
+  <ul class="nav-links">
+    <li><a href="#histoire">Histoire</a></li>
+    <li><a href="#lore">Lore</a></li>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#activites">Activités</a></li>
+    <li><a href="#objectifs">Objectifs</a></li>
+    <li><a href="#ambition">Ambition</a></li>
+    <li><a href="#facette">Facettes</a></li>
+    <li><a href="#membres">Membres</a></li>
+    <li><a href="#hrp">HRP</a></li>
+    <li><a href="#final">Final</a></li>
+  </ul>
+</nav>
+
+<!-- ===========================
+     HERO
+     =========================== -->
+<div id="hero">
+  <div class="hero-sky"></div>
+  <div class="hero-stars" id="heroStars"></div>
+  <div class="hero-moon"></div>
+
+  <!-- Corn field SVG silhouette -->
+  <svg class="hero-cornfield" viewBox="0 0 1400 300" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="fieldGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2A4A1A" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#0a0602" stop-opacity="1"/>
+      </linearGradient>
+    </defs>
+    <!-- Many corn stalks as silhouettes -->
+    <g fill="#1A3010" opacity="0.8">
+      <!-- repeated corn stalk shapes -->
+      <path d="M0 300 L0 180 Q5 160 10 140 Q12 160 14 180 L14 300Z"/>
+      <path d="M18 300 L18 200 Q23 175 28 155 Q30 175 32 200 L32 300Z"/>
+      <path d="M36 300 L36 170 Q41 145 46 125 Q48 145 50 170 L50 300Z"/>
+      <path d="M54 300 L54 185 Q59 160 64 140 Q66 160 68 185 L68 300Z"/>
+      <path d="M72 300 L72 175 Q77 150 82 130 Q84 150 86 175 L86 300Z"/>
+      <path d="M90 300 L90 190 Q95 165 100 145 Q102 165 104 190 L104 300Z"/>
+      <path d="M108 300 L108 165 Q113 140 118 120 Q120 140 122 165 L122 300Z"/>
+      <path d="M126 300 L126 180 Q131 155 136 135 Q138 155 140 180 L140 300Z"/>
+      <path d="M144 300 L144 170 Q149 145 154 125 Q156 145 158 170 L158 300Z"/>
+      <path d="M162 300 L162 185 Q167 160 172 140 Q174 160 176 185 L176 300Z"/>
+      <path d="M180 300 L180 175 Q185 150 190 130 Q192 150 194 175 L194 300Z"/>
+      <path d="M198 300 L198 190 Q203 165 208 145 Q210 165 212 190 L212 300Z"/>
+      <path d="M216 300 L216 165 Q221 140 226 120 Q228 140 230 165 L230 300Z"/>
+      <path d="M234 300 L234 180 Q239 155 244 135 Q246 155 248 180 L248 300Z"/>
+      <path d="M252 300 L252 170 Q257 145 262 125 Q264 145 266 170 L266 300Z"/>
+      <path d="M270 300 L270 185 Q275 160 280 140 Q282 160 284 185 L284 300Z"/>
+      <path d="M288 300 L288 175 Q293 150 298 130 Q300 150 302 175 L302 300Z"/>
+      <path d="M306 300 L306 190 Q311 165 316 145 Q318 165 320 190 L320 300Z"/>
+      <path d="M324 300 L324 165 Q329 140 334 120 Q336 140 338 165 L338 300Z"/>
+      <path d="M342 300 L342 180 Q347 155 352 135 Q354 155 356 180 L356 300Z"/>
+      <path d="M360 300 L360 170 Q365 145 370 125 Q372 145 374 170 L374 300Z"/>
+      <path d="M378 300 L378 185 Q383 160 388 140 Q390 160 392 185 L392 300Z"/>
+      <path d="M396 300 L396 175 Q401 150 406 130 Q408 150 410 175 L410 300Z"/>
+      <path d="M414 300 L414 190 Q419 165 424 145 Q426 165 428 190 L428 300Z"/>
+      <path d="M432 300 L432 165 Q437 140 442 120 Q444 140 446 165 L446 300Z"/>
+      <path d="M450 300 L450 180 Q455 155 460 135 Q462 155 464 180 L464 300Z"/>
+      <path d="M468 300 L468 170 Q473 145 478 125 Q480 145 482 170 L482 300Z"/>
+      <path d="M486 300 L486 185 Q491 160 496 140 Q498 160 500 185 L500 300Z"/>
+      <path d="M504 300 L504 175 Q509 150 514 130 Q516 150 518 175 L518 300Z"/>
+      <path d="M522 300 L522 190 Q527 165 532 145 Q534 165 536 190 L536 300Z"/>
+      <path d="M540 300 L540 165 Q545 140 550 120 Q552 140 554 165 L554 300Z"/>
+      <path d="M558 300 L558 180 Q563 155 568 135 Q570 155 572 180 L572 300Z"/>
+      <path d="M576 300 L576 170 Q581 145 586 125 Q588 145 590 170 L590 300Z"/>
+      <path d="M594 300 L594 185 Q599 160 604 140 Q606 160 608 185 L608 300Z"/>
+      <path d="M612 300 L612 175 Q617 150 622 130 Q624 150 626 175 L626 300Z"/>
+      <path d="M630 300 L630 190 Q635 165 640 145 Q642 165 644 190 L644 300Z"/>
+      <path d="M648 300 L648 165 Q653 140 658 120 Q660 140 662 165 L662 300Z"/>
+      <path d="M666 300 L666 180 Q671 155 676 135 Q678 155 680 180 L680 300Z"/>
+      <path d="M684 300 L684 170 Q689 145 694 125 Q696 145 698 170 L698 300Z"/>
+      <path d="M702 300 L702 185 Q707 160 712 140 Q714 160 716 185 L716 300Z"/>
+      <path d="M720 300 L720 175 Q725 150 730 130 Q732 150 734 175 L734 300Z"/>
+      <path d="M738 300 L738 190 Q743 165 748 145 Q750 165 752 190 L752 300Z"/>
+      <path d="M756 300 L756 165 Q761 140 766 120 Q768 140 770 165 L770 300Z"/>
+      <path d="M774 300 L774 180 Q779 155 784 135 Q786 155 788 180 L788 300Z"/>
+      <path d="M792 300 L792 170 Q797 145 802 125 Q804 145 806 170 L806 300Z"/>
+      <path d="M810 300 L810 185 Q815 160 820 140 Q822 160 824 185 L824 300Z"/>
+      <path d="M828 300 L828 175 Q833 150 838 130 Q840 150 842 175 L842 300Z"/>
+      <path d="M846 300 L846 190 Q851 165 856 145 Q858 165 860 190 L860 300Z"/>
+      <path d="M864 300 L864 165 Q869 140 874 120 Q876 140 878 165 L878 300Z"/>
+      <path d="M882 300 L882 180 Q887 155 892 135 Q894 155 896 180 L896 300Z"/>
+      <path d="M900 300 L900 170 Q905 145 910 125 Q912 145 914 170 L914 300Z"/>
+      <path d="M918 300 L918 185 Q923 160 928 140 Q930 160 932 185 L932 300Z"/>
+      <path d="M936 300 L936 175 Q941 150 946 130 Q948 150 950 175 L950 300Z"/>
+      <path d="M954 300 L954 190 Q959 165 964 145 Q966 165 968 190 L968 300Z"/>
+      <path d="M972 300 L972 165 Q977 140 982 120 Q984 140 986 165 L986 300Z"/>
+      <path d="M990 300 L990 180 Q995 155 1000 135 Q1002 155 1004 180 L1004 300Z"/>
+      <path d="M1008 300 L1008 170 Q1013 145 1018 125 Q1020 145 1022 170 L1022 300Z"/>
+      <path d="M1026 300 L1026 185 Q1031 160 1036 140 Q1038 160 1040 185 L1040 300Z"/>
+      <path d="M1044 300 L1044 175 Q1049 150 1054 130 Q1056 150 1058 175 L1058 300Z"/>
+      <path d="M1062 300 L1062 190 Q1067 165 1072 145 Q1074 165 1076 190 L1076 300Z"/>
+      <path d="M1080 300 L1080 165 Q1085 140 1090 120 Q1092 140 1094 165 L1094 300Z"/>
+      <path d="M1098 300 L1098 180 Q1103 155 1108 135 Q1110 155 1112 180 L1112 300Z"/>
+      <path d="M1116 300 L1116 170 Q1121 145 1126 125 Q1128 145 1130 170 L1130 300Z"/>
+      <path d="M1134 300 L1134 185 Q1139 160 1144 140 Q1146 160 1148 185 L1148 300Z"/>
+      <path d="M1152 300 L1152 175 Q1157 150 1162 130 Q1164 150 1166 175 L1166 300Z"/>
+      <path d="M1170 300 L1170 190 Q1175 165 1180 145 Q1182 165 1184 190 L1184 300Z"/>
+      <path d="M1188 300 L1188 165 Q1193 140 1198 120 Q1200 140 1202 165 L1202 300Z"/>
+      <path d="M1206 300 L1206 180 Q1211 155 1216 135 Q1218 155 1220 180 L1220 300Z"/>
+      <path d="M1224 300 L1224 170 Q1229 145 1234 125 Q1236 145 1238 170 L1238 300Z"/>
+      <path d="M1242 300 L1242 185 Q1247 160 1252 140 Q1254 160 1256 185 L1256 300Z"/>
+      <path d="M1260 300 L1260 175 Q1265 150 1270 130 Q1272 150 1274 175 L1274 300Z"/>
+      <path d="M1278 300 L1278 190 Q1283 165 1288 145 Q1290 165 1292 190 L1292 300Z"/>
+      <path d="M1296 300 L1296 165 Q1301 140 1306 120 Q1308 140 1310 165 L1310 300Z"/>
+      <path d="M1314 300 L1314 180 Q1319 155 1324 135 Q1326 155 1328 180 L1328 300Z"/>
+      <path d="M1332 300 L1332 170 Q1337 145 1342 125 Q1344 145 1346 170 L1346 300Z"/>
+      <path d="M1350 300 L1350 185 Q1355 160 1360 140 Q1362 160 1364 185 L1364 300Z"/>
+      <path d="M1368 300 L1368 175 Q1373 150 1378 130 Q1380 150 1382 175 L1382 300Z"/>
+      <path d="M1386 300 L1386 190 Q1391 165 1396 145 Q1398 165 1400 190 L1400 300Z"/>
+    </g>
+    <!-- Ground fill -->
+    <rect x="0" y="270" width="1400" height="30" fill="url(#fieldGrad)"/>
+  </svg>
+
+  <!-- Barn silhouette -->
+  <svg class="hero-barn-sil" viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="0,140 0,50 90,0 180,50 180,140" fill="#1A0A04"/>
+    <rect x="20" y="70" width="40" height="70" fill="#120804"/>
+    <rect x="120" y="70" width="40" height="70" fill="#120804"/>
+    <rect x="70" y="90" width="40" height="50" fill="#0A0402"/>
+    <rect x="75" y="90" width="2" height="50" fill="#1A0A04"/>
+    <line x1="60" y1="50" x2="60" y2="140" stroke="#0A0402" stroke-width="3"/>
+    <line x1="120" y1="50" x2="120" y2="140" stroke="#0A0402" stroke-width="3"/>
+  </svg>
+
+  <!-- Silo silhouette -->
+  <svg class="hero-silo-sil" viewBox="0 0 48 170" xmlns="http://www.w3.org/2000/svg">
+    <rect x="8" y="30" width="32" height="140" fill="#1A0A04"/>
+    <ellipse cx="24" cy="30" rx="16" ry="10" fill="#120804"/>
+    <ellipse cx="24" cy="20" rx="12" ry="8" fill="#1A0A04"/>
+    <rect x="20" y="0" width="8" height="20" fill="#120804"/>
+    <rect x="21" y="35" width="2" height="130" fill="#0A0402" opacity="0.5"/>
+  </svg>
+
+  <div class="hero-ground"></div>
+
+  <div class="hero-content">
+    <div class="hero-stamp-frame">
+      <div class="frame-corner-tl"></div>
+      <div class="frame-corner-br"></div>
+      <div class="hero-eyebrow">FlashBack Whitelist — Dossier de Candidature</div>
+      <h1 class="hero-title glitch" data-text="FAMILLE">FAMILLE</h1>
+      <h2 class="hero-title-under">BACKWOOD</h2>
+      <div class="hero-rule"></div>
+      <p class="hero-tagline">« Des bouseux avec des racines, et des dents qui restent. »</p>
+      <div class="hero-badge">Grapeseed · San Andreas</div>
+    </div>
+  </div>
+
+  <div class="scroll-cue">
+    <span class="scroll-cue-txt">Défiler</span>
+    <div class="scroll-cue-chevron"></div>
+  </div>
+</div>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     HISTOIRE
+     =========================== -->
+<section id="histoire">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre I</span>
+    <h2 class="section-title glitch" data-text="Histoire">Histoire</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="prose reveal">
+    <p>
+      Tout commence dans les collines rouges du comté de Blaine, bien avant que les routes soient goudronnées et que les voisins fussent plus proches d'une heure de route. La famille <strong>Backwood</strong> s'installe à Grapeseed plusieurs générations en arrière — des gens de la terre, des gens de peu de mots et de beaucoup de bière. Pas besoin de beaucoup pour être heureux quand t'as un champ de maïs, un vieux tracteur qui part encore le matin, et un toit sur la tête.
+    </p>
+    <div class="quote-block">
+      « On n'est pas riches. On est Backwood. C'est mieux. »<br>
+      <small style="font-size:0.8rem; color:var(--smoke);">— Buck Backwood</small>
+    </div>
+    <p>
+      Leur père, <strong>Earl Backwood</strong>, avait la main dure et la conscience tranquille. Il a élevé ses deux fils à la sueur du front et au bon sens paysan : travaille, tais-toi, et ne fais confiance qu'à la famille. Buck, l'aîné, a hérité du chapeau d'Earl — et de son autorité naturelle. Tucker, le cadet, a hérité du tracteur — et d'une passion incontrôlable pour tout ce qui tourne, démarre, ou brûle fort.
+    </p>
+    <p>
+      Quand Earl est mort, les dettes ont commencé à parler plus fort que le respect du voisinage. Il fallait trouver des solutions. Des solutions que la banque n'offrait pas, mais que les routes de nuit de Blaine County avaient toujours su fournir. C'est là que la Famille Backwood est vraiment née — pas comme une famille criminelle, mais comme une <strong>famille qui survit</strong>, qui protège les siens, et qui s'adapte.
+    </p>
+  </div>
+</section>
+
+<div class="pull-quote">BACKWOOD</div>
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     LORE
+     =========================== -->
+<section id="lore">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre II</span>
+    <h2 class="section-title glitch" data-text="Lore">Lore</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="reveal">
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-year">Aux origines</div>
+        <div class="timeline-content">La ferme familiale à Grapeseed est la propriété Backwood depuis plusieurs décennies. Maïs, quelques vaches, une vieille grange rouge dont la moitié du toit s'est envolée lors d'une tempête. La vie est dure mais honnête.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-year">La mort d'Earl</div>
+        <div class="timeline-content">Earl Backwood s'éteint laissant derrière lui 80 acres de terre, des dettes auprès de la First National Bank, et deux fils qui n'ont jamais appris à fuir. <strong>Buck</strong>, 28 ans, prend les rênes. <strong>Tucker</strong>, 26 ans, pique sa première rage contre un créancier.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-year">Les premières combines</div>
+        <div class="timeline-content">Pour garder la ferme, les frères Backwood commencent à faire des services à leurs voisins — puis à des gens moins recommandables. Transports discrets, garde d'entrepôt, un peu de distillation illicite dans la vieille remise. Des amis arrivent. Une réputation de coin de rue commence à se former.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-year">La Famille grandit</div>
+        <div class="timeline-content">Six âmes viennent rejoindre les frères Backwood, chacune avec son histoire, ses raisons et ses propres démons. Pas de rituel d'intégration — juste une poignée de main, un verre de moonshine, et la parole donnée. À Grapeseed, ça vaut plus qu'un contrat notarié.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-year">Aujourd'hui</div>
+        <div class="timeline-content">La ferme tourne. L'arrière-boutique aussi. La Famille Backwood est ancrée dans le paysage rural de Blaine County comme un vieux chêne — pas le plus beau, mais le plus solide. Et personne ne touche à ce qui appartient aux Backwood.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     VISION
+     =========================== -->
+<section id="vision">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre III</span>
+    <h2 class="section-title glitch" data-text="Vision">Vision</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="prose reveal">
+    <p>
+      La Famille Backwood n'a pas vocation à régner sur Los Santos. On ne vise pas les costumes-cravates, les gratte-ciels ou les combines politiques de la grande ville. Notre territoire, c'est <strong>Blaine County</strong>. Notre empire, c'est ce coin de terre rouge et poussiéreux où les gens ont des valeurs vraies.
+    </p>
+  </div>
+  <div class="vision-grid reveal">
+    <div class="vision-col">
+      <span class="vision-icon">🌾</span>
+      <div class="vision-col-title">L'Authenticité</div>
+      <div class="vision-col-text">Jouer des personnages qui sonnent vrais, avec leurs défauts, leurs contradictions et leur humanité brute. Pas de sur-jeu, pas de caricature — du vrai bouseux avec une âme.</div>
+    </div>
+    <div class="vision-col">
+      <span class="vision-icon">🤝</span>
+      <div class="vision-col-title">Le Collectif</div>
+      <div class="vision-col-text">Chaque membre a sa place, son arc narratif, ses enjeux personnels. On grandit ensemble, on se plante ensemble, et on se relève ensemble. La famille avant tout.</div>
+    </div>
+    <div class="vision-col">
+      <span class="vision-icon">📖</span>
+      <div class="vision-col-title">Le Storytelling</div>
+      <div class="vision-col-text">Créer des histoires mémorables, des arcs qui durent, des moments de tension et de camaraderie qui restent dans les mémoires du serveur longtemps après.</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     ACTIVITES
+     =========================== -->
+<section id="activites">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre IV</span>
+    <h2 class="section-title glitch" data-text="Activités">Activités</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="cards-grid reveal">
+    <div class="card">
+      <div class="card-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#D4A843" stroke-width="1.5"><path d="M12 2c0 0-4 4-4 9s4 9 4 9 4-4 4-9-4-9-4-9z"/><path d="M2 12h20M7 7l10 10M17 7L7 17"/></svg>
+      </div>
+      <div class="card-title">Agriculture</div>
+      <div class="card-body">Le cœur de l'identité Backwood. Culture du maïs, élevage de bétail, vente de produits fermiers sur les marchés locaux. Le front légal qui justifie la présence et génère du capital social.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#D4A843" stroke-width="1.5"><circle cx="5" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 17H1V9l4-5h12l4 5v8h-2M9 17h6M5 9h14"/></svg>
+      </div>
+      <div class="card-title">Mécanique & Transport</div>
+      <div class="card-body">Tucker et ses tracteurs. Réparation de véhicules agricoles, transport de marchandises dans tout Blaine County. Parfois les marchandises sont moins conventionnelles qu'il n'y paraît.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#D4A843" stroke-width="1.5"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+      </div>
+      <div class="card-title">Distillerie Artisanale</div>
+      <div class="card-body">Le moonshine Backwood — une tradition familiale. Alcool artisanal brassé dans les règles de l'art, vendu discrètement aux amateurs et moins discrètement aux fêtes locales.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#D4A843" stroke-width="1.5"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 3v3m8-3v3M8 18v3m8-3v3"/></svg>
+      </div>
+      <div class="card-title">Circulation d'Armes</div>
+      <div class="card-body">Des gens de la campagne qui savent manier le fusil ont des contacts que les urbains n'ont pas. Un marché discret, géré avec précaution et réservé aux relations de confiance.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#D4A843" stroke-width="1.5"><path d="M12 2l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z"/></svg>
+      </div>
+      <div class="card-title">Production de Méthamphétamine</div>
+      <div class="card-body">Tucker a trouvé de meilleurs usages pour son équipement de chimie amateur. Production modeste, distribution locale. Un secret bien gardé sous le plancher de la grange.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#D4A843" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div class="card-title">Protection Locale</div>
+      <div class="card-body">Dans les campagnes, on n'appelle pas la police. On appelle les Backwood. Service de protection informel pour les petits commerces et fermiers de la région — à un prix raisonnable.</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     OBJECTIFS
+     =========================== -->
+<section id="objectifs">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre V</span>
+    <h2 class="section-title glitch" data-text="Objectifs">Objectifs</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="pill-list reveal">
+    <div class="pill-item">
+      <div class="pill-num">01</div>
+      <div class="pill-text"><strong>Tenir la ferme.</strong> Coûte que coûte. C'est la terre de leur père, c'est la terre des Backwood. Tant qu'il restera un toit sur cette grange et du maïs dans ce champ, personne ne pourra dire que la famille a cédé.</div>
+    </div>
+    <div class="pill-item">
+      <div class="pill-num">02</div>
+      <div class="pill-text"><strong>Étendre leur emprise sur Blaine County.</strong> Pas par la force aveugle — par la présence. Être connus, être crédibles, être incontournables dans le coin. Que quand quelqu'un a un problème dans la région, le nom Backwood soit le premier qui lui vient à l'esprit.</div>
+    </div>
+    <div class="pill-item">
+      <div class="pill-num">03</div>
+      <div class="pill-text"><strong>Sécuriser leurs sources de revenus.</strong> Le maïs nourrit, le moonshine paie les dettes, et ce que Tucker cuisine dans l'arrière-grange finance le reste. Trouver l'équilibre entre ce qui se fait au soleil et ce qui se fait à la nuit tombée.</div>
+    </div>
+    <div class="pill-item">
+      <div class="pill-num">04</div>
+      <div class="pill-text"><strong>Tisser des liens avec les bons.</strong> Pas question de traiter avec n'importe qui. Les Backwood veulent des partenaires qui respectent une parole donnée — que ce soit un shérif corruptible, un revendeur de l'est, ou un vieux fermier qui a vu trop de choses pour parler.</div>
+    </div>
+    <div class="pill-item">
+      <div class="pill-num">05</div>
+      <div class="pill-text"><strong>Récupérer ce qu'on leur doit.</strong> L'argent de la banque qui a saisi le tracteur de leur père. Le terrain du voisin qui a profité de leur deuil. Les Backwood ont la mémoire longue et les comptes ne se prescrivent pas.</div>
+    </div>
+    <div class="pill-item">
+      <div class="pill-num">06</div>
+      <div class="pill-text"><strong>Garder la famille entière.</strong> Pas de trahison, pas d'abandon, pas de faiblesse qui coûte un des leurs. Buck en a fait une règle non écrite — on ne laisse personne derrière. La famille rentre ensemble ou elle rentre pas.</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     AMBITION
+     =========================== -->
+<section id="ambition">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre VI</span>
+    <h2 class="section-title glitch" data-text="Ambition">Ambition</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="prose reveal">
+    <p>
+      Buck ne dort pas beaucoup. Les nuits à Grapeseed sont longues et silencieuses, et dans ce silence il pense. Il pense à ce que son père a laissé, à ce qu'il a failli perdre, à ce qu'il a reconstruit avec Tucker et les autres. Il pense à dans dix ans. Vingt ans. Il pense au nom Backwood gravé quelque part dans ce comté comme une vieille clôture qui refuse de tomber.
+    </p>
+    <div class="quote-block">
+      « J'veux pas qu'on nous craigne. J'veux qu'on nous respecte. C'est pas pareil. La peur ça dure tant que t'es là. Le respect, ça reste après. »<br>
+      <small style="font-size:0.8rem; color:var(--smoke);">— Buck Backwood, un soir sur le porche</small>
+    </div>
+    <p>
+      L'ambition des Backwood c'est de devenir <strong>une institution de Blaine County</strong> — pas une organisation criminelle qui règne par intimidation, mais une famille qui tient son bout de territoire avec une légitimité que personne ne peut contester. Que les shérifs sachent leur nom. Que les trafiquants de passage demandent la permission. Que les petits fermiers du coin sachent qu'il y a quelqu'un à appeler quand les choses tournent mal.
+    </p>
+    <p>
+      À terme, les Backwood veulent une ferme qui tourne proprement en façade, des réseaux solides dans l'ombre, et suffisamment d'ancrage dans la région pour que toucher à la famille devienne une mauvaise idée — pas parce qu'ils sont les plus forts, mais parce qu'ils sont <strong>partout où ça compte</strong>.
+    </p>
+  </div>
+</section>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     FACETTES
+     =========================== -->
+<section id="facette">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre VII</span>
+    <h2 class="section-title glitch" data-text="Facettes">Facettes</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="prose reveal" style="margin-bottom:2rem;">
+    <p>La Famille Backwood opère sur deux plans distincts mais liés. La ferme est notre vitrine, notre légitimité sociale, notre alibi. Ce qui se passe derrière les granges n'existe que pour ceux qui méritent de le savoir.</p>
+  </div>
+  <div class="facette-grid reveal">
+    <div class="facette-col legal">
+      <div class="facette-title">⚖ Légal</div>
+      <ul class="facette-list">
+        <li>Exploitation agricole de Grapeseed — culture de maïs et élevage</li>
+        <li>Vente de produits fermiers — marchés locaux, restaurants régionaux</li>
+        <li>Atelier mécanique et entretien de véhicules agricoles</li>
+        <li>Transport de marchandises légales dans Blaine County</li>
+        <li>Distillerie artisanale (licence en cours d'obtention)</li>
+        <li>Location de terrain et de grange pour événements locaux</li>
+      </ul>
+    </div>
+    <div class="facette-col illegal">
+      <div class="facette-title">⚠ Illégal</div>
+      <ul class="facette-list">
+        <li>Production et distribution de moonshine non déclaré</li>
+        <li>Fabrication et revente de méthamphétamine (opération Tucker)</li>
+        <li>Trafic d'armes — circuits courts, clientèle sélectionnée</li>
+        <li>Protection rackettée pour commerces et fermiers</li>
+        <li>Recel et stockage de marchandises volées</li>
+        <li>Blanchiment via la ferme et les activités légales</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="pull-quote">GRAPESEED</div>
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     MEMBRES
+     =========================== -->
+<section id="membres">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre VIII</span>
+    <h2 class="section-title glitch" data-text="Membres">Membres</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="members-grid reveal">
+
+    <!-- BUCK -->
+    <div class="member-card lead">
+      <div class="lead-badge">Patriarche</div>
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#7A5810,#D4A843);">BB</div>
+        <div class="member-info">
+          <div class="member-name">Buck Backwood</div>
+          <div class="member-role">Chef de famille · Aîné</div>
+          <div class="member-age">35 ans · Grapeseed, né et mort ici</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Premier né Backwood, Buck a grandi en regardant son père travailler jusqu'à l'os une terre qui refusait de donner assez. Il a appris à négocier avant de savoir compter, et à mentir poliment avant de savoir lire. Après la mort d'Earl, il est devenu chef de famille par défaut — puis par mérite. C'est lui qui a posé les règles, qui a choisi les alliés, et qui a dit non assez de fois pour que le oui pèse quelque chose.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits">
+          <span class="trait">Autoritaire</span><span class="trait">Loyal</span><span class="trait">Superstitieux</span><span class="trait">Têtu comme une mule</span><span class="trait">Nostalgique</span>
+        </div>
+        <div class="member-section-title">Description</div>
+        <div class="member-text">Inconditionnel beauf, Buck aime trois choses dans la vie : sa bière froide, son maïs, et son chapeau de paille hérité de son père. Dans cet ordre. Touchez à son chapeau et vous avez un problème. Il parle peu, décide beaucoup, et a une tendance à régler les conflits en regardant la personne dans les yeux jusqu'à ce qu'elle cède.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Sauvegarder la ferme familiale coûte que coûte et s'assurer que le nom Backwood signifie encore quelque chose dans 20 ans. Remplacer un jour son chapeau par un aussi beau, mais résiste à l'idée que ce moment viendra jamais.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>amadhy</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>212240805950259200</span></div>
+      </div>
+    </div>
+
+    <!-- TUCKER -->
+    <div class="member-card lead">
+      <div class="lead-badge">Co-Fondateur</div>
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#3A1E08,#8B6040);">TB</div>
+        <div class="member-info">
+          <div class="member-name">Tucker Backwood</div>
+          <div class="member-role">Co-leader · Cadet</div>
+          <div class="member-age">33 ans · Toujours dans la grange</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Deux ans de moins que Buck, Tucker a grandi dans l'ombre de son frère et a toujours préféré ça — lui la gueule, lui les mains. Tucker est le cerveau pratique des Backwood : si ça casse, il répare ; si ça existe pas, il le fabrique. Sa passion pour la mécanique l'a naturellement conduit vers des expérimentations plus chimiques. La méth, au départ c'était juste de la curiosité. Maintenant c'est presque un art.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits">
+          <span class="trait">Inventif</span><span class="trait">Impulsif</span><span class="trait">Jovial</span><span class="trait">Parano par pics</span><span class="trait">Fidèle</span>
+        </div>
+        <div class="member-section-title">Description</div>
+        <div class="member-text">Toujours en salopette — même le dimanche, même aux enterrements — Tucker est le clown sombre de la famille. Il rit fort, travaille vite et pense en trois dimensions mécaniques. Sa consommation de méth lui donne des éclairs de génie et des heures de paranoïa. Son tracteur John Deere 1972 s'appelle "Betsy" et il lui parle.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Perfectionner sa formule et monter un vrai laboratoire digne de ce nom. Et peut-être un jour, restaurer Betsy pour la montrer à un concours. Dans ses rêves les plus fous, les deux en même temps.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>nydrob9</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>357560014338129930</span></div>
+      </div>
+    </div>
+
+    <!-- COY WALKER -->
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#2A4020,#5A8045);">CW</div>
+        <div class="member-info">
+          <div class="member-name">Coy Walker</div>
+          <div class="member-role">Membre · Éclaireur</div>
+          <div class="member-age">Blaine County de naissance</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Coy a grandit à la limite de Sandy Shores et de Grapeseed, entre les caravanes et les routes désertes. Fils d'un mécanicien alcoolique et d'une mère partie trop tôt, il a appris à se débrouiller seul dans les espaces entre les gens. Il a croisé Buck lors d'un incident sur une route de nuit où les deux hommes avaient de bonnes raisons de ne pas appeler la police. Ils sont repartis ensemble.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits"><span class="trait">Discret</span><span class="trait">Observateur</span><span class="trait">Rancunier</span><span class="trait">Fiable</span></div>
+        <div class="member-section-title">Rôle dans la famille</div>
+        <div class="member-text">L'homme silencieux qu'on envoie vérifier avant d'agir. Connaît chaque chemin de terre de Blaine County, chaque raccourci, chaque cache possible. Parle peu mais remarque tout.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Trouver sa place dans un monde qui l'a toujours ignoré. Prouver qu'il vaut mieux que l'image que les gens ont de lui — un drifter de Sandy Shores — et s'ancrer quelque part pour la première fois.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>pepitoooww</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>462533058780856331</span></div>
+      </div>
+    </div>
+
+    <!-- CODY BARRETT -->
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#5A1A08,#C4522A);">CB</div>
+        <div class="member-info">
+          <div class="member-name">Cody Barrett</div>
+          <div class="member-role">Membre · Muscle</div>
+          <div class="member-age">La force tranquille</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Ancien ouvrier agricole qui passait de ferme en ferme pour des salaires misérables. Cody en a eu assez de travailler pour des gens qui ne méritaient pas sa sueur. Il a rencontré Tucker en réparant une clôture sur un terrain adjacent à la ferme Backwood — et Tucker, toujours à la recherche de bras solides, l'a présenté à Buck. Un verre plus tard, il avait un toit.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits"><span class="trait">Direct</span><span class="trait">Loyal</span><span class="trait">Peu bavard</span><span class="trait">Explosif si poussé</span></div>
+        <div class="member-section-title">Rôle dans la famille</div>
+        <div class="member-text">La force physique du groupe quand les mots ne suffisent plus. Cody n'aime pas la violence pour elle-même, mais ne recule jamais quand la famille est en jeu. Son gabarit impose le respect avant même qu'il ouvre la bouche.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Ne plus jamais être à la merci de quelqu'un d'autre. Avoir enfin quelque chose qui lui appartient — un lopin de terre, un lieu, une identité qui ne dépend pas du bon vouloir d'un patron.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>chevremk</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>646435751411843097</span></div>
+      </div>
+    </div>
+
+    <!-- OTIS TURNER -->
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#0E1A2A,#2E4A6A);">OT</div>
+        <div class="member-info">
+          <div class="member-name">Otis Turner</div>
+          <div class="member-role">Membre · Négociateur</div>
+          <div class="member-age">Le plus fin du groupe</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Otis n'est pas de Grapeseed — il vient de Paleto Bay, où il gérait un comptoir d'achats de ferraille recyclée qui servait aussi de couverture pour quelques transactions moins orthodoxes. Ses affaires ont mal tourné après une dénonciation et il s'est retrouvé à zéro. Les Backwood l'ont recueilli en échange de ses compétences en comptabilité créative et en négociation.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits"><span class="trait">Intelligent</span><span class="trait">Calculateur</span><span class="trait">Prudent</span><span class="trait">Parfois arrogant</span></div>
+        <div class="member-section-title">Rôle dans la famille</div>
+        <div class="member-text">Le seul qui sait utiliser un tableur parmi les Backwood. Gère les finances, négocie les deals, maintient des contacts avec le monde extérieur. Apporte une touche de sophistication relative au groupe — relative, parce qu'on reste à Grapeseed.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Reconstruire une opération propre à lui, sous la protection des Backwood. Rembourser ce qu'il doit à la famille en valeur, pas en argent. Et ne jamais, jamais faire confiance à quelqu'un au point de se retrouver à nouveau à zéro.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>.maxime_g</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>830715359283380288</span></div>
+      </div>
+    </div>
+
+    <!-- DUSTY MILLER -->
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#3A2E10,#7A6030);">DM</div>
+        <div class="member-info">
+          <div class="member-name">Dusty Miller</div>
+          <div class="member-role">Membre · Logistique</div>
+          <div class="member-age">Un fantôme sur les routes</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Dusty a passé dix ans à conduire des camions longue distance avant de réaliser que les routes les plus intéressantes étaient celles que les GPS ne connaissaient pas. Il a commencé à transporter des choses non déclarées pour quelques billets en plus, et son sens de l'orientation légendaire lui a valu une réputation dans les cercles discrets de Blaine County. Buck l'a recruté pour ses routes plus que pour sa conversation.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits"><span class="trait">Solitaire</span><span class="trait">Précis</span><span class="trait">Flegmatique</span><span class="trait">Peu attaché</span></div>
+        <div class="member-section-title">Rôle dans la famille</div>
+        <div class="member-text">La logistique incarnée. Dusty sait comment déplacer n'importe quoi de n'importe où à n'importe où, sans attirer l'attention. Il connaît les horaires des patrouilles, les zones mortes des caméras et les meilleurs moments pour traverser une frontière de comté avec quelque chose qu'on préfère ne pas déclarer.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Économiser assez pour s'acheter un vieux camping-car et disparaître au Mexique. En attendant, la Famille lui offre une structure qu'il n'admettra jamais avoir besoin. Secrètement, il espère ne jamais avoir assez d'argent pour partir.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>kiinos_</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>927260258622132266</span></div>
+      </div>
+    </div>
+
+    <!-- CLETUS COOPER -->
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#200E04,#5A2A0A);">CC</div>
+        <div class="member-info">
+          <div class="member-name">Cletus Cooper</div>
+          <div class="member-role">Membre · Armement</div>
+          <div class="member-age">Chasseur avant d'être criminel</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Cletus est de ces hommes qui ont grandi avec un fusil avant un crayon. Fils d'un garde-chasse du parc de Blaine County, il a passé son enfance dans les bois et les marais de la région. Après la mort de son père dans un accident de chasse suspect, Cletus a commencé à vendre des armes confisquées que son père stockait illégalement. Un hobby devenu business. Les Backwood sont un de ses meilleurs clients, devenus famille.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits"><span class="trait">Méfiant</span><span class="trait">Patient</span><span class="trait">Précis</span><span class="trait">Vengeur</span></div>
+        <div class="member-section-title">Rôle dans la famille</div>
+        <div class="member-text">L'approvisionnement en armes. Cletus maintient des contacts avec des revendeurs discrets et sait évaluer une pièce à sa juste valeur — et la valeur approximative d'un homme qui lui fait face. Son calme en situation tendue est presque inquiétant.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Découvrir ce qui s'est vraiment passé lors de la mort de son père. Un nom circule — quelqu'un du comté qui avait des raisons de le faire taire. Cletus a le temps. La vengeance se sert froide, et lui a des munitions.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>alexx_i</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>777266240677871636</span></div>
+      </div>
+    </div>
+
+    <!-- CHESTER BARNES -->
+    <div class="member-card">
+      <div class="member-card-header">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#182410,#3A5A20);">CB</div>
+        <div class="member-info">
+          <div class="member-name">Chester Barnes</div>
+          <div class="member-role">Membre · Jeune recrue</div>
+          <div class="member-age">Le plus jeune, le plus fougueux</div>
+        </div>
+      </div>
+      <div class="member-card-body">
+        <div class="member-section-title">Histoire</div>
+        <div class="member-text">Chester a 19 ans à peine et des yeux qui ont déjà vu trop de choses pour son âge. Gamin de Grapeseed qui traînait autour de la ferme Backwood depuis l'adolescence, fasciné par Buck et ce que représentait la famille. Il a rendu quelques services, n'a jamais posé de questions inconfortables, et a fermé sa gueule quand c'était utile. Buck l'a officiellement intégré récemment — à l'essai, selon ses propres termes.</div>
+        <div class="member-section-title">Traits de caractère</div>
+        <div class="member-traits"><span class="trait">Enthousiaste</span><span class="trait">Imprudent</span><span class="trait">Ambitieux</span><span class="trait">Impressionnable</span></div>
+        <div class="member-section-title">Rôle dans la famille</div>
+        <div class="member-text">La jeune gueule envoyée faire ce que les anciens font faire aux nouvelles recrues — les corvées, les surveillances longues, les courses rapides. Il s'en plaint rarement et l'exécute toujours, ce qui lui vaut un capital de confiance qui monte lentement mais sûrement.</div>
+        <div class="member-section-title">Objectif personnel</div>
+        <div class="member-text">Prouver qu'il n'est pas juste le gosse de la ferme. Gagner le respect de Buck — une vraie reconnaissance, pas une tape condescendante dans le dos. Et peut-être un jour avoir son propre arc dans cette histoire de famille.</div>
+      </div>
+      <div class="member-card-footer">
+        <div class="discord-info"><span>Discord</span><span>lafraizz</span></div>
+        <div class="discord-info"><span>ID Discord</span><span>1270772111375601698</span></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="pull-quote">BLAINE CO.</div>
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     HRP
+     =========================== -->
+<section id="hrp">
+  <div class="section-header reveal">
+    <span class="section-label">Chapitre IX</span>
+    <h2 class="section-title glitch" data-text="HRP — Lead">HRP — Lead</h2>
+    <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+  </div>
+  <div class="hrp-box reveal">
+    <div class="hrp-lead-title">Amadeo · LEAD</div>
+    <div class="hrp-lead-sub">Présentation & Expérience</div>
+    <div class="prose" style="margin:0;max-width:100%;">
+      <p>30 ans. Je joue au RP depuis l'époque SA:MP où on tapait nos actions dans un chat et on faisait semblant que c'était immersif. Ça a marché. J'ai jamais vraiment décroché depuis. Ce qui m'a tenu c'est pas le jeu — c'est les histoires qu'on construit dedans quand les gens sont sérieux.</p>
+      <p>J'ai lead des groupes de toutes tailles, dans des ambiances très différentes — street, mafieux, russe, mixte. J'ai fait des bonnes décisions et des mauvaises. Ce que j'ai retenu c'est que la qualité d'un groupe se voit pas dans les premières semaines, elle se voit dans ce qui reste quand les galères arrivent. La Famille Backwood, c'est un concept auquel je crois vraiment — pas parce qu'il est original, mais parce qu'il a une âme qui se joue, pas juste un pitch qui se vend.</p>
+    </div>
+
+    <div class="xp-grid">
+      <div class="xp-item"><span class="xp-number">5000+</span><span class="xp-label">Heures FiveM</span></div>
+      <div class="xp-item"><span class="xp-number">10+</span><span class="xp-label">Ans d'expérience RP</span></div>
+      <div class="xp-item"><span class="xp-number">8+</span><span class="xp-label">Groupes leadés / co-leadés</span></div>
+      <div class="xp-item"><span class="xp-number">2</span><span class="xp-label">Plateformes (SA:MP · FiveM)</span></div>
+    </div>
+
+    <div class="xp-section-label">GTA SA:MP</div>
+    <div class="xp-tags" style="margin-bottom:1.5rem;">
+      <span class="xp-tag highlight">San Andreas Illégal</span>
+      <span class="xp-tag">Yakuza</span>
+      <span class="xp-tag">Cosa Nostra</span>
+      <span class="xp-tag">RP Criminel Structuré</span>
+    </div>
+
+    <div class="xp-section-label">FiveM — Parcours Complet</div>
+    <div class="xp-tags">
+      <span class="xp-tag highlight">Split R30 — Co-Lead</span>
+      <span class="xp-tag highlight">Split Oblock — Lead</span>
+      <span class="xp-tag highlight">Hurricane TRG — Co-Lead</span>
+      <span class="xp-tag highlight">NoFace RuffRyders — Lead</span>
+      <span class="xp-tag highlight">NoFace Chernaya — Lead (Mafia russe)</span>
+      <span class="xp-tag">+ diverses expériences complémentaires</span>
+    </div>
+
+    <div class="quote-block" style="margin-top:2.5rem;">
+      J'ai pas de promesses à faire sur ce que sera le groupe dans 6 mois. Ce que je peux dire c'est que je le prends au sérieux, que les gens avec moi aussi, et qu'on a suffisamment de bouteille pour pas faire les erreurs de débutants. Le reste appartient au serveur.
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"><span class="section-divider-icon">✦ ✦ ✦</span></div>
+
+<!-- ===========================
+     FINAL
+     =========================== -->
+<section id="final">
+  <div class="reveal" style="text-align:center;padding:3rem 1rem;">
+    <span class="final-emblem">🌾</span>
+    <div class="section-header" style="margin-bottom:2rem;">
+      <span class="section-label">Épilogue</span>
+      <h2 class="section-title glitch" data-text="Merci">Merci</h2>
+      <div class="ornament"><div class="orn-line l"></div><div class="orn-sym">⚜</div><div class="orn-line r"></div></div>
+    </div>
+    <div class="final-msg">
+      Merci à l'équipe de FlashBack d'avoir pris le temps de lire ce dossier jusqu'ici.<br><br>
+      On a mis du cœur à construire la Famille Backwood — pas juste un concept sur papier, mais une vraie vision d'un RP rural, ancré, humain et imparfait. Ces personnages ont des défauts, des histoires compliquées, des raisons d'être là qui tiennent debout.<br><br>
+      On ne vient pas conquérir votre serveur. On vient y vivre. À notre façon — avec de la boue sur les bottes, de la bière dans la main, et quelque chose d'honnête dans le regard.<br><br>
+      <em>La famille, c'est pas ce qu'on choisit. C'est ce qui reste.</em>
+    </div>
+    <div class="final-sig">Famille Backwood</div>
+    <div class="final-sig-sub">Grapeseed · Blaine County · San Andreas</div>
+
+    <div style="margin-top:3rem;display:flex;justify-content:center;gap:3rem;flex-wrap:wrap;">
+      <div style="text-align:center;">
+        <div style="font-family:var(--font-title);font-size:1.2rem;color:var(--hay);letter-spacing:2px;">Buck Backwood</div>
+        <div style="font-family:var(--font-display);font-size:0.65rem;color:var(--smoke);letter-spacing:3px;text-transform:uppercase;margin-top:0.3rem;">amadhy · Lead</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--font-title);font-size:1.2rem;color:var(--hay);letter-spacing:2px;">Tucker Backwood</div>
+        <div style="font-family:var(--font-display);font-size:0.65rem;color:var(--smoke);letter-spacing:3px;text-transform:uppercase;margin-top:0.3rem;">nydrob9 · Co-Lead</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  © Famille Backwood — FlashBack WL Dossier — Grapeseed, San Andreas
+</footer>
+
+<script>
+/* ======= LOADER ======= */
+const statusMessages = [
+  'Labourage du terrain...',
+  'Chauffe du moonshine...',
+  'Démarre Betsy...',
+  'Compte les épis...',
+  'Chargement du dossier...'
+];
+let si = 0;
+const statusEl = document.getElementById('loaderStatus');
+const statusInterval = setInterval(() => {
+  si = (si+1) % statusMessages.length;
+  statusEl.textContent = statusMessages[si];
+}, 700);
+
+/* Dust particles */
+const dustContainer = document.getElementById('loaderDust');
+for(let i=0;i<18;i++){
+  const d = document.createElement('div');
+  d.className='dust-p';
+  const sz = 3+Math.random()*8;
+  d.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;
+    --dx:${(Math.random()-0.5)*200}px;
+    animation-duration:${4+Math.random()*6}s;
+    animation-delay:${Math.random()*4}s`;
+  dustContainer.appendChild(d);
+}
+
+/* Kernel lighting sequence */
+const kernels = document.querySelectorAll('.kernel');
+const total = kernels.length;
+let lit = 0;
+const loadDur = 3200;
+const kernelInterval = setInterval(()=>{
+  if(lit < total){
+    kernels[lit].classList.add('lit');
+    lit++;
+  } else {
+    clearInterval(kernelInterval);
+  }
+}, loadDur / total);
+
+/* Hide loader */
+setTimeout(()=>{
+  clearInterval(statusInterval);
+  clearInterval(kernelInterval);
+  const loader = document.getElementById('loader');
+  loader.style.animation = 'loaderOut 0.9s cubic-bezier(.4,0,.2,1) forwards';
+  setTimeout(()=>{ loader.style.display='none'; }, 900);
+}, loadDur);
+
+/* ======= STARS ======= */
+const starContainer = document.getElementById('heroStars');
+for(let i=0;i<120;i++){
+  const s = document.createElement('div');
+  s.className='star';
+  const sz = Math.random()<0.8 ? 1 : 1.5+Math.random();
+  s.style.cssText=`width:${sz}px;height:${sz}px;
+    top:${Math.random()*65}%;left:${Math.random()*100}%;
+    animation-duration:${2+Math.random()*4}s;
+    animation-delay:${Math.random()*4}s`;
+  starContainer.appendChild(s);
+}
+
+/* ======= NAVBAR SCROLL ======= */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  navbar.classList.toggle('scrolled', window.scrollY > 60);
+},{passive:true});
+
+/* ======= SCROLL REVEAL ======= */
+const revealEls = document.querySelectorAll('.reveal');
+const ro = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.08});
+revealEls.forEach(el=>ro.observe(el));
+
+/* ======= GLITCH ======= */
+const glitchEls = document.querySelectorAll('.glitch');
+function randGlitch(){
+  const el = glitchEls[Math.floor(Math.random()*glitchEls.length)];
+  el.classList.add('active');
+  setTimeout(()=>el.classList.remove('active'),180);
+  setTimeout(randGlitch, 1800+Math.random()*4000);
+}
+setTimeout(randGlitch, 5500);
+</script>
+</body>
+</html>
